@@ -1,0 +1,98 @@
+GPT-4o-mini Monthly Cost Estimation — ClinicCare V2
+Assumptions
+Parameter	Value
+Clinic size	Small–medium (30 patients/day)
+Working days	26/month (Mon–Sat)
+Total monthly patients	~780
+Staff	1 receptionist, 2–3 doctors, 1 admin
+Model	gpt-4o-mini — $0.15/1M input · $0.60/1M output
+Embeddings	text-embedding-3-small — $0.020/1M tokens
+Per-Agent Token Breakdown
+1. Patient Booking Chatbot (patient-facing)
+~13 sessions/day (new + returning patients via chatbot)
+LLM called only for find_patient + greeting — form submissions are fast-path (zero LLM)
+~2.5 LLM calls/session avg, ~700 input / ~150 output per call
+Tokens/month
+Input	591,000
+Output	127,000
+2. Receptionist Agent
+~30 staff interactions/day, thread context accumulates across day
+~2,000 input / ~400 output per call
+Tokens/month
+Input	1,560,000
+Output	312,000
+3. RAG Agent (doctor queries — heaviest user)
+~20 queries/day from 2–3 doctors
+ReAct loop: avg 2 LLM calls per query
+Call 1: query routing (~1,000 tokens) → Call 2: retrieved context + synthesis (~4,500 tokens)
+Tokens/month
+Input	2,860,000
+Output	416,000
+4. Pre-visit Briefs (GET /api/rag/previsit)
+30 briefs/day × 26 days = 780/month
+Retrieved patient history ~4,000 tokens + synthesis
+Tokens/month
+Input	3,900,000
+Output	624,000
+5. Scheduling Agent
+~15 appointment operations/day
+~1,500 input / ~300 output per call
+Tokens/month
+Input	585,000
+Output	117,000
+6. Notification Agent (email composition)
+~20 emails/day (reminders, follow-ups)
+~1,000 input / ~500 output per call
+Tokens/month
+Input	520,000
+Output	260,000
+7. Supervisor (routes every single agent call)
+~3,600 routing decisions/month
+~800 input / ~30 output per routing
+Tokens/month
+Input	2,880,000
+Output	108,000
+Token Totals & LLM Cost
+Agent	Input (M)	Output (M)	Cost
+Booking Chatbot	0.59	0.13	$0.17
+Receptionist Agent	1.56	0.31	$0.42
+RAG Agent	2.86	0.42	$0.68
+Pre-visit Briefs	3.90	0.62	$0.96
+Scheduling Agent	0.59	0.12	$0.16
+Notification Agent	0.52	0.26	$0.24
+Supervisor	2.88	0.11	$0.50
+Total	12.9M	1.97M	$3.13
+LLM cost: ~$3.13/month
+
+Embeddings Cost
+Operation	Tokens/month	Cost
+Visit ingestion (780 visits × ~700 tokens)	546,000	$0.011
+Query embeddings (520 queries × ~100 tokens)	52,000	$0.001
+Total	~598,000	~$0.012
+Total AI API Cost Summary
+Monthly Cost
+GPT-4o-mini (LLM)	$3.13
+text-embedding-3-small	$0.01
+Total AI Cost	~$3.15/month
+Scaling Estimates
+Clinic Size	Patients/day	Est. AI Cost/month
+Small	15–30	$2 – $4
+Medium	50–80	$6 – $12
+Large	100–150	$15 – $25
+Hospital-scale	300+	$50 – $90
+Key Takeaways
+Why it's this cheap with 4o-mini:
+
+At $0.15/$0.60 per million tokens, it's ~17× cheaper than GPT-4o
+The fast-path architecture (form submissions bypass LLM entirely) cuts booking agent cost by ~60%
+RAG + pre-visit briefs are the dominant cost driver — large retrieved contexts
+Even at 10× scale (hospital-level), AI cost stays under $100/month
+If you used GPT-4o instead: multiply by ~17× → ~$53/month for the same small clinic.
+
+Hidden infrastructure costs (not AI API):
+
+MongoDB Atlas M10: ~$57/month
+Redis Cloud: ~$10–30/month
+Supabase Pro (checkpointing): ~$25/month
+Backend hosting (Railway/Render): ~$20–50/month
+Total infrastructure adds ~$110–160/month regardless of AI model choice.
